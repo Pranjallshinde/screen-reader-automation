@@ -3,7 +3,9 @@
 <suite name="Screen Reader Suite" parallel="false">
   <test name="bstackdemo screen reader">
     <classes>
-      <class name="com.browserstack.tests.ScreenReaderTest"/>
+      <class name="com.browserstack.tests.PageNavigationTest"/>
+      <class name="com.browserstack.tests.SignInTest"/>
+      <class name="com.browserstack.tests.CheckoutFormTest"/>
     </classes>
   </test>
 </suite>
