@@ -15,11 +15,21 @@ npm install
 npm test        # browserstack-node-sdk mocha
 ```
 
-## Tests (`test/specs/nvda.spec.js`)
-- **Page traversal:** tabs through the page with NVDA (`next_focusable_item`, the only supported traversal shortcut) and
-  records what is read. The page's readable text (headings, product titles, prices, Add to cart) is made focusable
-  in the test browser, because NVDA otherwise skips plain text. Capped at 45 steps (about 8s per step on the grid).
-- **Alt text:** logs how many product images have missing or generic alt text.
+## Tests (`test/specs/`)
+Each spec runs in its own NVDA session and gets its own accessibility scan on the dashboard.
+- **`01-page-navigation.spec.js`:** walks the home page with NVDA (`next_focusable_item`, the only supported traversal
+  shortcut) and records what is read (header links, vendor filters, products, prices, Add to cart). The page's readable
+  text is made focusable in the test browser, because NVDA otherwise skips plain text. Capped at 60 steps (about 8s per
+  step on the grid).
+- **`02-sign-in.spec.js`:** clicks Sign In, picks the first username and first password from the dropdowns, logs in and
+  checks the site returns to the home page with "Logout" in the header.
+- **`03-checkout-form.spec.js`:** adds the first product, clicks Checkout, signs in, and has NVDA read the shipping form
+  until the Submit button. NVDA currently skips the "First Name" field in this walk, which the test logs as a finding.
+
+Run all three in one build:
+```bash
+npx browserstack-node-sdk mocha test/specs/01-page-navigation.spec.js test/specs/02-sign-in.spec.js test/specs/03-checkout-form.spec.js --timeout 900000 --retries 0
+```
 
 ## Notes
 - `projectName` and `buildName` in `browserstack.yml` must stay fixed across runs (Accessibility "Automated tests").
