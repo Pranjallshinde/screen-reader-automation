@@ -30,13 +30,24 @@ public class CheckoutFormTest {
     // Each NVDA step takes about 8s on the grid; the form has 5 inputs plus Submit, with room for page chrome.
     private static final int MAX_FORM_STEPS = 30;
 
+    private static final java.util.Random RANDOM = new java.util.Random();
+
     private WebDriver driver;
     private WebDriverWait wait;
     private ScreenReader sr;
 
+    /** A base word plus a short random suffix, so every run enters different details. */
+    private static String randomWord(String base) {
+        return base + RANDOM.nextInt(1000);
+    }
+
     @BeforeMethod
     public void setUp() {
-        driver = new org.openqa.selenium.chrome.ChromeDriver(new ChromeOptions());
+        // No DevTools window and no automation infobar, so NVDA starts on the page, not on browser chrome.
+        ChromeOptions options = new ChromeOptions();
+        options.addArguments("--auto-open-devtools-for-tabs=false", "--disable-infobars", "--start-maximized");
+        options.setExperimentalOption("excludeSwitches", new String[] {"enable-automation"});
+        driver = new org.openqa.selenium.chrome.ChromeDriver(options);
         wait = new WebDriverWait(driver, Duration.ofSeconds(30));
         driver.get(URL);
         wait.until(ExpectedConditions.presenceOfElementLocated(By.cssSelector(".shelf-item")));
@@ -62,7 +73,7 @@ public class CheckoutFormTest {
         wait.until(ExpectedConditions.textToBePresentInElement(container, expectedText));
     }
 
-    @Test(description = "3 - first product -> cart -> Checkout -> shipping form is shown and read out", timeOut = 1200000)
+    @Test(description = "3 - first product -> cart -> Checkout -> shipping form is shown and read out", timeOut = 1800000)
     public void opensCheckoutFormAndReadsIt() {
         driver.findElements(By.cssSelector(".shelf-item__buy-btn")).get(0).click();
         wait.until(ExpectedConditions.presenceOfElementLocated(By.cssSelector(".float-cart--open")));
@@ -87,26 +98,47 @@ public class CheckoutFormTest {
                         .find(),
                 "Submit button text not found");
 
-        // Let NVDA read the whole order form: keep moving focus until the Submit button has been announced.
-        // The form opens with its first field already focused, so read that announcement first.
+        // Fill the form immediately with random details, before NVDA reads anything, so the single read-out
+        // below covers the finished form (labels together with the entered values).
+        String[][] details = {
+            {"firstNameInput", randomWord("Alex")},
+            {"lastNameInput", randomWord("Rivera")},
+            {"addressLine1Input", (10 + RANDOM.nextInt(990)) + " " + randomWord("Maple") + " Street"},
+            {"provinceInput", randomWord("Ontario")},
+            {"postCodeInput", String.valueOf(10000 + RANDOM.nextInt(89999))}
+        };
+        for (String[] field : details) {
+            WebElement input = driver.findElement(By.id(field[0]));
+            input.click();
+            input.clear();
+            input.sendKeys(field[1]);
+        }
+        // Put focus back on the first field of the page (not browser chrome) so the read-out starts there.
+        driver.findElement(By.id("firstNameInput")).click();
+
+        // One pass only: NVDA reads the form from the start until the Submit button has been announced,
+        // waiting for each element to be read out fully before it moves on.
         List<String> trail = new ArrayList<>();
         trail.add(sr.spoken());
         boolean sawSubmit = false;
         for (int i = 0; i < MAX_FORM_STEPS && !sawSubmit; i++) {
-            String text = sr.perform(ScreenReader.NEXT);
+            String text = sr.performAndWaitForFullRead(ScreenReader.NEXT);
             trail.add(text);
             sawSubmit = text.toLowerCase().contains("submit");
         }
         System.out.println("Checkout form spoken trail: " + trail);
         String heard = String.join(" | ", trail);
         assertTrue(sawSubmit, "NVDA never reached Submit. Heard: " + heard);
-        // Every labelled input NVDA reaches must be read out before Submit. NVDA currently skips First Name
-        // (the form has 5 inputs, 4 are announced), which is logged as an accessibility finding, not failed.
+        // Every field of the form must have been read out once, and NVDA must have announced the value that was
+        // entered into it (the random details typed above).
         for (String label : new String[] {"Last Name", "Address", "State/Province", "Postal Code"}) {
             assertTrue(heard.contains(label), "\"" + label + "\" field was never read out. Heard: " + heard);
         }
+        for (String[] field : details) {
+            assertTrue(heard.contains(field[1]), "entered value \"" + field[1] + "\" was never read out. Heard: " + heard);
+        }
         if (!heard.toLowerCase().contains("first name")) {
-            System.out.println("FINDING: NVDA never announced the \"First Name\" field while walking the checkout form");
+            System.out.println("FINDING: NVDA never announced the \"First Name\" label while walking the checkout form");
         }
     }
 }

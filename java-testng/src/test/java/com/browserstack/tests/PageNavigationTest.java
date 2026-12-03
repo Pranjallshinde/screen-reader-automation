@@ -24,7 +24,9 @@ import org.testng.annotations.Test;
 public class PageNavigationTest {
 
     private static final String URL = "https://bstackdemo.com/";
-    private static final int MAX_STEPS = 60;
+    // Each element is now read out completely (at least 6s of silence per element), so the walk covers the
+    // header, vendor filters and the first products rather than the whole 25-product list.
+    private static final int MAX_STEPS = 30;
 
     private WebDriver driver;
     private ScreenReader sr;
@@ -35,7 +37,11 @@ public class PageNavigationTest {
 
     @BeforeMethod
     public void setUp() {
-        driver = new org.openqa.selenium.chrome.ChromeDriver(new ChromeOptions());
+        // No DevTools window and no automation infobar, so NVDA starts on the page, not on browser chrome.
+        ChromeOptions options = new ChromeOptions();
+        options.addArguments("--auto-open-devtools-for-tabs=false", "--disable-infobars", "--start-maximized");
+        options.setExperimentalOption("excludeSwitches", new String[] {"enable-automation"});
+        driver = new org.openqa.selenium.chrome.ChromeDriver(options);
         driver.get(URL);
         new WebDriverWait(driver, Duration.ofSeconds(20))
                 .until(ExpectedConditions.presenceOfElementLocated(By.cssSelector(".shelf-item")));
@@ -54,7 +60,7 @@ public class PageNavigationTest {
         }
     }
 
-    @Test(description = "1 - NVDA navigates the whole home page", timeOut = 1200000)
+    @Test(description = "1 - NVDA navigates the whole home page", timeOut = 1800000)
     public void walksWholeHomePage() {
         // next_focusable_item skips plain text, so make readable text focusable (test-side only).
         ((JavascriptExecutor) driver).executeScript(
@@ -63,7 +69,8 @@ public class PageNavigationTest {
 
         List<String> trail = new ArrayList<>();
         for (int i = 0; i < MAX_STEPS; i++) {
-            String text = sr.perform(ScreenReader.NEXT);
+            // Wait until NVDA has read this element out completely before moving to the next one.
+            String text = sr.performAndWaitForFullRead(ScreenReader.NEXT);
             trail.add(text);
             // Stop once the reader wraps back to an element it already announced at the start.
             if (i > 5 && !text.isEmpty() && text.equals(trail.get(1))) {

@@ -7,7 +7,9 @@ Sample test suites that run **screen reader automation (NVDA on Windows 11 + Chr
 Use this repo to:
 - See how to drive a screen reader (enable it, move focus, read the spoken text) from automated tests.
 - Capture what a screen reader user actually hears while moving through a page, and check key elements are announced
-  (header links, vendor filters, product titles, prices, Add to cart) and that product images have alt text.
+  (header links, vendor filters, product titles, prices, Add to cart).
+- Follow a user journey with the screen reader and a per-test accessibility scan: walk the home page, sign in, and open
+  the checkout form, which is hidden behind Add to cart and Checkout (three tests in each framework folder).
 - Publish results to the BrowserStack **Accessibility** dashboard (Screen Reader > Automation).
 - Run the same checks from CI with one click, on your own or a demo BrowserStack account.
 

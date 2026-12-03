@@ -31,7 +31,11 @@ public class SignInTest {
 
     @BeforeMethod
     public void setUp() {
-        driver = new org.openqa.selenium.chrome.ChromeDriver(new ChromeOptions());
+        // No DevTools window and no automation infobar, so NVDA starts on the page, not on browser chrome.
+        ChromeOptions options = new ChromeOptions();
+        options.addArguments("--auto-open-devtools-for-tabs=false", "--disable-infobars", "--start-maximized");
+        options.setExperimentalOption("excludeSwitches", new String[] {"enable-automation"});
+        driver = new org.openqa.selenium.chrome.ChromeDriver(options);
         wait = new WebDriverWait(driver, Duration.ofSeconds(30));
         driver.get(URL);
         wait.until(ExpectedConditions.presenceOfElementLocated(By.cssSelector(".shelf-item")));
